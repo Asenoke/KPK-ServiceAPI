@@ -4,6 +4,7 @@ import uvicorn
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
+from api.db.db import create_db
 
 
 @asynccontextmanager
