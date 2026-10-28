@@ -8,7 +8,7 @@ class S3Storage:
     def __init__(self):
         self.bucket_name = settings.AWS_S3_BUCKET_NAME
         self.endpoint_url = settings.AWS_S3_ENDPOINT_URL
-        self.access_key = settings.AWS_S3_ACCESS_KEY_ID
+        self.access_key = settings.AWS_ACCESS_KEY_ID
         self.secret_key = settings.AWS_SECRET_ACCESS_KEY
         self.region = settings.AWS_REGION
 
