@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     AWS_REGION: str
     AWS_EXPIRATION: int
 
+    PRINT_PRICE_PER_PAGE: float
+
     # Настройка конфига (говорим, что нужно брать данные из файла .env)
     model_config = SettingsConfigDict(env_file=".env")
 

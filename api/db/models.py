@@ -9,14 +9,14 @@ Base = declarative_base()
 
 # Роли пользователей
 class UserRole(str, enum.Enum):
-    USER = "USER"
-    ADMIN = "ADMIN"
+    USER = "user"
+    ADMIN = "admin"
 
 # Статусы заявки
 class PrintStatus(str, enum.Enum):
-    PROCESSING = "PROCESSING"  # На обработке
-    PRINTING = "PRINTING"  # Печатается
-    DONE = "DONE"  # Готово
+    PROCESSING = "processing"
+    PRINTING = "printing"
+    DONE = "done"
 
 
 
@@ -31,7 +31,10 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     phone_number: Mapped[str] = mapped_column(String(15), unique=True, nullable=False)
     password: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.USER)
+    role: Mapped[UserRole] = mapped_column(
+        Enum(UserRole, values_callable=lambda x: [e.value for e in x]),
+        default=UserRole.USER
+    )
 
 
     print_requests: Mapped[List["PrintRequest"]] = relationship(back_populates="user")
@@ -54,7 +57,10 @@ class PrintRequest(Base):
     price: Mapped[float] = mapped_column(Numeric(10, 2), default=0.00)
 
     comment: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
-    status: Mapped[PrintStatus] = mapped_column(Enum(PrintStatus), default=PrintStatus.PROCESSING)
+    status: Mapped[PrintStatus] = mapped_column(
+        Enum(PrintStatus, values_callable=lambda x: [e.value for e in x]),
+        default=PrintStatus.PROCESSING
+    )
 
     created_at: Mapped[datetime.datetime] = mapped_column(DateTime, server_default=func.now())
     updated_at: Mapped[Optional[datetime.datetime]] = mapped_column(DateTime, onupdate=func.now(), nullable=True)

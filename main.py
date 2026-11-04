@@ -6,6 +6,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from api.db.db import create_db
 from api.auth.routers import router as auth_router
+from api.print_requests.routers import router as print_requests_router
 
 
 @asynccontextmanager
@@ -17,6 +18,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="KPKServiceAPI", description="API для КПК Сервис. Курсовой проект", lifespan=lifespan, openapi_url="/api")
 
 app.include_router(auth_router)
+app.include_router(print_requests_router)
 
 app.add_middleware(
     CORSMiddleware,
