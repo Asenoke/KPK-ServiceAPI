@@ -17,11 +17,11 @@ async def create_db():
 
 # асинхронная функция получения сессии
 async def get_session():
-    try:
-        async with async_session() as session:
+    async with async_session() as session:
+        try:
             yield session
-    except Exception:
-        await session.rollback()
-        raise
-    finally:
-        await session.close()
+        except Exception:
+            await session.rollback()
+            raise
+        finally:
+            await session.close()

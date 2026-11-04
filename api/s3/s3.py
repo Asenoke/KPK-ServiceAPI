@@ -25,17 +25,16 @@ class S3Storage:
 
     async def upload_file(self, file: UploadFile) -> str:
         s3_key = f"files/{file.filename}"
-
         content = await file.read()
+        content_type = file.content_type or "application/octet-stream"
 
         async with self.get_client() as client:
             await client.put_object(
                 Bucket=self.bucket_name,
                 Key=s3_key,
                 Body=content,
-                ContentType=file.content_type
+                ContentType=content_type
             )
-
         return s3_key
 
     async def get_presigned_url(self, s3_key: str) -> str:

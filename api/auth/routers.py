@@ -5,12 +5,14 @@ from starlette import status
 
 from api.auth.models import UserSchema
 from api.db import SessionDep
-from api.db.models import User
+from api.db.models import User, UserRole
 from api.utils.hashed_password import hash_password, verify_password
 from api.utils.jwt_token import create_access_token
+from api.dependecies.current_user import current_user
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
+# Ручка регистрации
 @router.post("/registration", status_code=status.HTTP_201_CREATED)
 async def registration(user: UserSchema, session: SessionDep):
     user_db = await session.execute(
@@ -29,9 +31,7 @@ async def registration(user: UserSchema, session: SessionDep):
         email=user.email,
         password=hash_password(user.password),
         phone_number=user.phone_number,
-        group_id=user.group_id,
-        position=user.position,
-        role=user.role
+        role=UserRole.USER
     )
     session.add(new_user)
     await session.commit()
@@ -49,6 +49,7 @@ async def registration(user: UserSchema, session: SessionDep):
         "token_type": "bearer"
     }
 
+# Ручка авторизации
 @router.post("/login", status_code=status.HTTP_200_OK)
 async def login(
     session: SessionDep,
@@ -68,4 +69,18 @@ async def login(
     return {
         "access_token": create_access_token(user.id),
         "token_type": "bearer"
+    }
+
+
+# Ручка получения сведений о пользователе
+@router.get("/me", status_code=status.HTTP_200_OK)
+async def get_me(current_user: User = Depends(current_user)):
+    return {
+        "id": current_user.id,
+        "last_name": current_user.last_name,
+        "first_name": current_user.first_name,
+        "middle_name": current_user.middle_name,
+        "email": current_user.email,
+        "phone_number": current_user.phone_number,
+        "role": current_user.role
     }
