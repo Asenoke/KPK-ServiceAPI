@@ -1,10 +1,9 @@
 import mimetypes
-
+import urllib.parse
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from typing import List, Optional
-import urllib.parse
 
 from api.db import SessionDep
 from api.db.models import PrintRequest, PrintStatus, User
@@ -78,7 +77,7 @@ async def get_my_requests(
     query = (
         select(PrintRequest)
         .where(PrintRequest.user_id == current_user.id)
-        .order_by(PrintRequest.created_at.desc())  # Сначала новые
+        .order_by(PrintRequest.created_at.desc())
     )
     result = await session.execute(query)
     return result.scalars().all()
@@ -106,6 +105,30 @@ async def get_all_requests(
     return result.scalars().all()
 
 
+# Ручка получения конкретной заявки по ID
+@router.get("/{request_id}", response_model=PrintRequestResponse)
+async def get_request_by_id(
+        request_id: int,
+        session: SessionDep,
+        current_user: User = Depends(current_user)  # Доступна и юзеру, и админу
+):
+    req = await session.get(PrintRequest, request_id)
+
+    if not req:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Заявка не найдена"
+        )
+
+    # Проверка безопасности: если это обычный юзер, он может смотреть только СВОИ заявки
+    if current_user.role != "ADMIN" and req.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="У вас нет прав для просмотра этой заявки"
+        )
+
+    return req
+
 # Ручка скачивания файла из хранилища
 @router.get("/{request_id}/download")
 async def download_file(
@@ -122,24 +145,17 @@ async def download_file(
         mime_type = 'application/octet-stream'
     safe_filename = urllib.parse.quote(req.file_name)
 
-    # Функция-генератор, которая управляет жизненным циклом S3-клиента
     async def iter_s3_file():
         try:
-            # Клиент создается ЗДЕСЬ, внутри генератора
             async with s3_storage.get_client() as client:
                 s3_response = await client.get_object(
                     Bucket=s3_storage.bucket_name,
                     Key=req.file_uri
                 )
-                # Читаем чанками
                 async for chunk in s3_response['Body'].iter_chunks(chunk_size=1024 * 1024):
                     yield chunk
         except Exception as e:
-            # Если ошибка случится во время стриминга, мы уже не сможем
-            # вернуть красивый HTTP-код, но хотя бы залогируем
             print(f"Ошибка при стриминге файла {req.file_uri}: {e}")
-            # Важно: не пробрасываем исключение дальше, иначе Starlette
-            # может некорректно закрыть соединение
 
     return StreamingResponse(
         iter_s3_file(),

@@ -3,7 +3,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select, or_
 from starlette import status
 
-from api.auth.models import UserSchema
+from api.auth.models import UserSchema, UserLoginSchema
 from api.db import SessionDep
 from api.db.models import User, UserRole
 from api.utils.hashed_password import hash_password, verify_password
@@ -38,13 +38,6 @@ async def registration(user: UserSchema, session: SessionDep):
     await session.refresh(new_user)
 
     return {
-        "status": "success",
-        "message": "Пользователь успешно создан",
-        "user": {
-            "id": new_user.id,
-            "login": new_user.email,
-            "role": new_user.role,
-        },
         "access_token": create_access_token(new_user.id),
         "token_type": "bearer"
     }
@@ -53,13 +46,12 @@ async def registration(user: UserSchema, session: SessionDep):
 @router.post("/login", status_code=status.HTTP_200_OK)
 async def login(
     session: SessionDep,
-    form_data: OAuth2PasswordRequestForm = Depends(),
+    data: UserLoginSchema,
 ):
-    # ИСПРАВЛЕНО: OAuth2PasswordRequestForm не имеет поля email, используем username
-    user_db = await session.execute(select(User).where(User.email == form_data.username))
+    user_db = await session.execute(select(User).where(User.email == data.email))
     user = user_db.scalar_one_or_none()
 
-    if not user or not verify_password(form_data.password, user.password):
+    if not user or not verify_password(data.password, user.password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Неверный логин или пароль",

@@ -47,3 +47,8 @@ class UserSchema(BaseModel):
         if value.isalpha():
             raise ValueError("Пароль должен содержать хотя бы одну цифру")
         return value
+
+# схема для авторизации
+class UserLoginSchema(BaseModel):
+    email: EmailStr = Field(...)
+    password: str = Field(...)
