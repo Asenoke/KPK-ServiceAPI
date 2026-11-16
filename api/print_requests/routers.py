@@ -6,7 +6,7 @@ from sqlalchemy import select
 from typing import List, Optional
 
 from api.db import SessionDep
-from api.db.models import PrintRequest, PrintStatus, User
+from api.db.models import PrintRequest, PrintStatus, User, UserRole
 from api.dependecies.current_user import current_user
 from api.dependecies.current_admin import current_admin
 from api.s3.s3 import s3_storage
@@ -110,7 +110,7 @@ async def get_all_requests(
 async def get_request_by_id(
         request_id: int,
         session: SessionDep,
-        current_user: User = Depends(current_user)  # Доступна и юзеру, и админу
+        current_user: User = Depends(current_user)
 ):
     req = await session.get(PrintRequest, request_id)
 
@@ -120,8 +120,8 @@ async def get_request_by_id(
             detail="Заявка не найдена"
         )
 
-    # Проверка безопасности: если это обычный юзер, он может смотреть только СВОИ заявки
-    if current_user.role != "ADMIN" and req.user_id != current_user.id:
+
+    if current_user.role != UserRole.ADMIN and req.user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="У вас нет прав для просмотра этой заявки"
@@ -134,7 +134,7 @@ async def get_request_by_id(
 async def download_file(
         request_id: int,
         session: SessionDep,
-        admin: User = Depends(current_admin)
+        user: User = Depends(current_user)
 ):
     req = await session.get(PrintRequest, request_id)
     if not req:
